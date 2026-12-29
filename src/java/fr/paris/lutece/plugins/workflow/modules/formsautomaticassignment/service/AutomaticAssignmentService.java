@@ -112,9 +112,6 @@ public class AutomaticAssignmentService implements IAutomaticAssignmentService
     private static final String MARK_LINK_VIEW_FORM_RESPONSE = "link_view_form_response";
 
     // PROPERTIES
-    private static final String PROPERTY_LUTECE_ADMIN_PROD_URL = "lutece.admin.prod.url";
-    private static final String PROPERTY_LUTECE_BASE_URL = "lutece.base.url";
-    private static final String PROPERTY_LUTECE_PROD_URL = "lutece.prod.url";
     private static final String PROPERTY_ENTRIES_TYPE_ALLOWED = "workflow-forms-automatic-assignment.entriesTypeAllowed";
     private static final String PROPERTY_ENTRIES_TYPE_FILES = "workflow-forms-automatic-assignment.entriesTypeFiles";
 
@@ -134,7 +131,6 @@ public class AutomaticAssignmentService implements IAutomaticAssignmentService
 
     // CONSTANTS
     private static final String CONSTANT_COMMA = ", ";
-    private static final String CONSTANT_SLASH = "/";
 
     // SERVICES
     @Inject
@@ -445,36 +441,20 @@ public class AutomaticAssignmentService implements IAutomaticAssignmentService
     }
 
     /**
-     * Get the base url
+     * Get the url of a form response in the back office, even when the action is done in the front office, which may have another url
      * 
      * @param request
-     *            the HTTP request
-     * @return the base url
+     *            the HTTP request, null in a daemon
+     * @param nIdForm
+     *            the id of the form
+     * @param nIdFormResponse
+     *            the id of the form response
+     * @return the url
      */
-    private String getBaseUrl( HttpServletRequest request )
+    static String getRecapUrl( HttpServletRequest request, int nIdForm, int nIdFormResponse )
     {
-        String strBaseUrl;
-
-        if ( request != null )
-        {
-            strBaseUrl = AppPathService.getBaseUrl( request );
-        }
-        else
-        {
-            strBaseUrl = AppPropertiesService.getProperty( PROPERTY_LUTECE_ADMIN_PROD_URL );
-
-            if ( StringUtils.isBlank( strBaseUrl ) )
-            {
-                strBaseUrl = AppPropertiesService.getProperty( PROPERTY_LUTECE_BASE_URL );
-
-                if ( StringUtils.isBlank( strBaseUrl ) )
-                {
-                    strBaseUrl = AppPropertiesService.getProperty( PROPERTY_LUTECE_PROD_URL );
-                }
-            }
-        }
-
-        return strBaseUrl;
+        return new MessageFormat( AppPathService.getAdminProdUrl( request ) + AppPropertiesService.getProperty( PROPERTY_VIEW_RECAP_URL ) )
+                .format( new Object [ ] { nIdForm, nIdFormResponse } );
     }
 
     /**
@@ -589,21 +569,7 @@ public class AutomaticAssignmentService implements IAutomaticAssignmentService
 
         if ( config.isViewFormResponse( ) )
         {
-            StringBuilder sRecapUrl = new StringBuilder( getBaseUrl( request ) );
-
-            if ( ( sRecapUrl.length( ) > 0 ) && !sRecapUrl.toString( ).endsWith( CONSTANT_SLASH ) )
-            {
-                sRecapUrl.append( CONSTANT_SLASH );
-            }
-
-            sRecapUrl.append( AppPropertiesService.getProperty( PROPERTY_VIEW_RECAP_URL ) );
-
-            MessageFormat mrecapUrl = new MessageFormat( sRecapUrl.toString( ) );
-            Object [ ] recapParams = {
-                    config.getIdForm( ), resourceHistory.getIdResource( )
-            };
-
-            String strFinalUrl = mrecapUrl.format( recapParams );
+            String strFinalUrl = getRecapUrl( request, config.getIdForm( ), resourceHistory.getIdResource( ) );
 
             StringBuffer sbLinkHtml = new StringBuffer( );
             Map<String, String> mapParams = new HashMap<>( );
