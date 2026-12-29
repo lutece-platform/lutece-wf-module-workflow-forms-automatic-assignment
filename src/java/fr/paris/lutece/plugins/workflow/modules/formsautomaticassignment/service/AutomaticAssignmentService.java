@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.plugins.workflow.modules.formsautomaticassignment.service;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
+import org.apache.logging.log4j.LogManager;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -98,6 +100,7 @@ import fr.paris.lutece.util.xml.XmlUtil;
 @Named( AutomaticAssignmentService.BEAN_SERVICE )
 public class AutomaticAssignmentService implements IAutomaticAssignmentService
 {
+    private static final RepeatedErrorLog NOT_NOTIFIED = new RepeatedErrorLog( LogManager.getLogger( ) );
     public static final String BEAN_SERVICE = "workflow-formsautomaticassignment.automaticAssignmentService";
 
     // TEMPLATE
@@ -332,6 +335,8 @@ public class AutomaticAssignmentService implements IAutomaticAssignmentService
             WorkgroupConfig workgroupConfig = _workgroupConfigService.findByPrimaryKey( task.getId( ), workGroup, workflowPlugin );
             if ( workgroupConfig == null || workgroupConfig.getIdMailingList( ) == WorkflowUtils.CONSTANT_ID_NULL )
             {
+                NOT_NOTIFIED.warnWithoutException( String.valueOf( task.getId( ) ), "Task " + task.getId( ) + ": the workgroup '" + workGroup
+                        + "' has no mailing list, its members are not notified of the form response " + resourceHistory.getIdResource( ) );
                 continue;
             }
 

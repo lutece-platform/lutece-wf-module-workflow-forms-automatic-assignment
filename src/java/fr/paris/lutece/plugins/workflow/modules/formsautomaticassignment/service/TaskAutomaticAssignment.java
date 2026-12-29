@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.plugins.workflow.modules.formsautomaticassignment.service;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
+import org.apache.logging.log4j.LogManager;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -72,6 +74,7 @@ import fr.paris.lutece.portal.service.plugin.PluginService;
 @Named( "workflow-formsautomaticassignment.taskAutomaticAssignment" )
 public class TaskAutomaticAssignment extends SimpleTask
 {
+    private static final RepeatedErrorLog NOT_ASSIGNED = new RepeatedErrorLog( LogManager.getLogger( ) );
     // SERVICES
     @Inject
     @Named( TaskAutomaticAssignmentConfigService.BEAN_SERVICE )
@@ -100,6 +103,8 @@ public class TaskAutomaticAssignment extends SimpleTask
         FormResponse formResponse = FormResponseHome.findByPrimaryKey( resourceHistory.getIdResource( ) );
         if ( formResponse == null )
         {
+            NOT_ASSIGNED.warnWithoutException( "response." + getId( ), "Task " + getId( ) + ": the form response " + resourceHistory.getIdResource( )
+                    + " no longer exists, it is not assigned" );
             return;
         }
 
@@ -124,6 +129,12 @@ public class TaskAutomaticAssignment extends SimpleTask
                 }
             }
 
+        }
+
+        if ( listWorkgroup.isEmpty( ) )
+        {
+            NOT_ASSIGNED.warnWithoutException( "workgroup." + getId( ), "Task " + getId( ) + ": no workgroup matches the form response " + formResponse.getId( )
+                    + ", it is assigned to nobody" );
         }
 
         TaskAutomaticAssignmentConfig config = _taskAutomaticAssignmentConfigService.findByPrimaryKey( this.getId( ) );
